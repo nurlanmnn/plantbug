@@ -15,11 +15,19 @@ function shellQuote(s: string): string {
 }
 
 /** Make the sandbox's copy of the code win over editable installs that point at the original checkout. */
-function sandboxEnv(dir: string): NodeJS.ProcessEnv {
+/**
+ * Secrets plantbug itself uses. The code under test (possibly from a PR) never
+ * needs them, so they're removed from the test environment.
+ */
+const PRIVATE_ENV = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "OPENAI_API_KEY", "GITHUB_TOKEN", "GH_TOKEN"];
+
+export function sandboxEnv(dir: string, base: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
   const extra = [dir, path.join(dir, "src")];
-  const existing = process.env.PYTHONPATH ? [process.env.PYTHONPATH] : [];
+  const existing = base.PYTHONPATH ? [base.PYTHONPATH] : [];
+  const env = { ...base };
+  for (const key of PRIVATE_ENV) delete env[key];
   return {
-    ...process.env,
+    ...env,
     PYTHONPATH: [...extra, ...existing].join(path.delimiter),
     PYTHONDONTWRITEBYTECODE: "1",
     CI: process.env.CI ?? "1",

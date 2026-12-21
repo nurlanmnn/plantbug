@@ -117,3 +117,14 @@ describe("openai provider", () => {
     }
   });
 });
+
+describe("test environment", () => {
+  it("never passes model keys or GitHub tokens to the code under test", async () => {
+    const { sandboxEnv } = await import("../src/runner.js");
+    const env = sandboxEnv("/x", { ANTHROPIC_API_KEY: "a", OPENAI_API_KEY: "o", GITHUB_TOKEN: "g", PATH: "/bin" });
+    expect(env.ANTHROPIC_API_KEY).toBeUndefined();
+    expect(env.OPENAI_API_KEY).toBeUndefined();
+    expect(env.GITHUB_TOKEN).toBeUndefined();
+    expect(env.PATH).toBe("/bin");
+  });
+});
