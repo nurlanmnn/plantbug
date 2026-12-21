@@ -17,16 +17,18 @@ export function openAICompatibleProvider(opts: OpenAICompatibleOptions): Provide
     name: opts.name,
     model: opts.model,
     async generate<T extends z.ZodType>(req: StructuredRequest<T>) {
+      const { $schema: _ignored, ...schema } = z.toJSONSchema(req.schema) as Record<string, unknown>;
       const body = {
         model: opts.model,
-        max_tokens: req.maxTokens,
+        // OpenAI's own API wants max_completion_tokens; compatible servers (Ollama etc.) take max_tokens.
+        ...(opts.name === "openai" ? { max_completion_tokens: req.maxTokens * 2 } : { max_tokens: req.maxTokens }),
         messages: [
           { role: "system", content: `${req.system}\n\nReply with JSON only, matching the given schema.` },
           { role: "user", content: req.prompt },
         ],
         response_format: {
           type: "json_schema",
-          json_schema: { name: req.schemaName, schema: z.toJSONSchema(req.schema), strict: true },
+          json_schema: { name: req.schemaName, schema, strict: true },
         },
       };
       const res = await fetch(`${opts.baseUrl.replace(/\/$/, "")}/chat/completions`, {
@@ -41,10 +43,13 @@ export function openAICompatibleProvider(opts: OpenAICompatibleOptions): Provide
         throw new Error(`${opts.name} request failed: ${res.status} ${(await res.text()).slice(0, 500)}`);
       }
       const json = (await res.json()) as {
-        choices?: { message?: { content?: string; refusal?: string } }[];
+        choices?: { finish_reason?: string; message?: { content?: string; refusal?: string } }[];
         usage?: { prompt_tokens?: number; completion_tokens?: number };
       };
       const message = json.choices?.[0]?.message;
+      if (json.choices?.[0]?.finish_reason === "length") {
+        throw new Error("The model's answer was cut off. Try fewer bugs with --count.");
+      }
       if (message?.refusal) throw new Error(`The model declined the request: ${message.refusal}`);
       const text = message?.content ?? "";
       const data = req.schema.parse(JSON.parse(extractJson(text))) as z.infer<T>;

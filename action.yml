@@ -7,14 +7,14 @@ branding:
 
 inputs:
   api-key:
-    description: API key for the model provider. For Anthropic, pass secrets.ANTHROPIC_API_KEY.
+    description: API key for the model provider, e.g. secrets.ANTHROPIC_API_KEY or secrets.OPENAI_API_KEY (with provider openai).
     required: false
   provider:
     description: anthropic, openai or ollama
     required: false
     default: anthropic
   model:
-    description: Model id. Defaults to claude-haiku-5-5 for anthropic. Required for openai and ollama.
+    description: Model id. Defaults to claude-haiku-5-5 for anthropic and gpt-6-luna for openai. Required for ollama.
     required: false
   base-url:
     description: Base URL for an OpenAI-compatible server
@@ -35,6 +35,9 @@ inputs:
     required: false
   base:
     description: Branch to compare against. Defaults to the pull request's base branch.
+    required: false
+  description-file:
+    description: File holding what the change should do. Defaults to the pull request's title and body.
     required: false
   working-directory:
     description: Directory of the project to check
@@ -120,6 +123,7 @@ runs:
         INPUT_COMMENT: ${{ inputs.comment }}
         INPUT_MUTANTS: ${{ inputs.mutants }}
         INPUT_BASE: ${{ inputs.base }}
+        INPUT_DESCRIPTION_FILE: ${{ inputs.description-file }}
       run: |
         case "$INPUT_PROVIDER" in
           anthropic) export ANTHROPIC_API_KEY="$INPUT_API_KEY" ;;
@@ -129,6 +133,7 @@ runs:
         if [ -n "$INPUT_MUTANTS" ]; then args+=(--mutants "$INPUT_MUTANTS"); else args+=(--provider "$INPUT_PROVIDER"); fi
         [ "$INPUT_COMMENT" = "true" ] && args+=(--comment)
         [ -n "$INPUT_BASE" ] && args+=(--diff "origin/$INPUT_BASE")
+        [ -n "$INPUT_DESCRIPTION_FILE" ] && args+=(--description-file "$INPUT_DESCRIPTION_FILE")
         [ -n "$INPUT_MODEL" ] && args+=(--model "$INPUT_MODEL")
         [ -n "$INPUT_BASE_URL" ] && args+=(--base-url "$INPUT_BASE_URL")
         [ -n "$INPUT_TEST_COMMAND" ] && args+=(--test-command "$INPUT_TEST_COMMAND")

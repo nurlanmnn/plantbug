@@ -4,7 +4,7 @@ import { parseArgs } from "node:util";
 import { check, CheckError } from "./engine.js";
 import { createProvider, type ProviderName } from "./llm/index.js";
 import { lineLink, prDescription, pullRequestContext, upsertComment } from "./github.js";
-import { renderDetails, renderMarkdown, renderText, summarize } from "./report.js";
+import { fixPrompt, renderDetails, renderMarkdown, renderText, summarize } from "./report.js";
 
 const HELP = `plantbug: plant realistic bugs in your changed code and see which ones your tests miss.
 
@@ -18,7 +18,7 @@ Options:
   --count <n>             How many bugs to plant (default: 8)
   --provider <name>       anthropic, openai, ollama or file (default: anthropic, or openai if only
                           OPENAI_API_KEY is set)
-  --model <id>            Model to use (default for anthropic: claude-haiku-5-5)
+  --model <id>            Model to use (defaults: claude-haiku-5-5 for anthropic, gpt-6-luna for openai)
   --base-url <url>        Base URL for openai or ollama compatible servers
   --mutants <file.json>   Use a prepared plan instead of calling a model (implies --provider file)
   --test-command <cmd>    How to run tests. {files} is replaced by the relevant test files.
@@ -30,6 +30,7 @@ Options:
   --no-cache              Plan fresh bugs even if this diff was checked before
   --json                  Print the full result as JSON
   --markdown              Print the result as the Markdown PR comment
+  --fix-prompt            Print instructions for a coding agent to add tests for the missed bugs
   --comment               In GitHub Actions, post the result as a PR comment (needs GITHUB_TOKEN)
   --verbose               Show progress and every bug's outcome
   -h, --help              Show this help
@@ -57,6 +58,7 @@ async function main(argv: string[]): Promise<number> {
       "no-cache": { type: "boolean", default: false },
       json: { type: "boolean", default: false },
       markdown: { type: "boolean", default: false },
+      "fix-prompt": { type: "boolean", default: false },
       comment: { type: "boolean", default: false },
       verbose: { type: "boolean", short: "v", default: false },
       help: { type: "boolean", short: "h", default: false },
@@ -113,6 +115,8 @@ async function main(argv: string[]): Promise<number> {
   const markdown = renderMarkdown(report, { limit: 3, link: pr ? lineLink(pr) : undefined, fixHint: true });
   if (values.json) {
     process.stdout.write(`${JSON.stringify({ ...report, summary: summarize(report) }, null, 2)}\n`);
+  } else if (values["fix-prompt"]) {
+    process.stdout.write(`${fixPrompt(report, { rerun: `npx plantbug check --diff ${base ?? report.base}` }) ?? "The tests caught every planted bug. Nothing to fix."}\n`);
   } else if (values.markdown) {
     process.stdout.write(`${markdown}\n`);
   } else {

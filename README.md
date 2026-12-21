@@ -4,7 +4,7 @@
 
 plantbug plants a few realistic bugs in the lines your PR changed, reruns your tests, and tells you which bugs slipped through. It's built for code written by AI agents (Claude Code, Codex, Cursor), where the same model writes the code *and* the tests and a green suite no longer proves much.
 
-> **Status: early development.** The CLI and GitHub Action are in place for TypeScript/JavaScript and Python projects. It isn't on npm yet, and the agent skill is next. Star or watch the repo to follow along.
+> **Status: early development.** The CLI and GitHub Action are in place for TypeScript/JavaScript and Python projects. It isn't on npm yet, so `npx plantbug` below means running it from source until the first release. Star or watch the repo to follow along.
 
 <!-- TODO: 20-second GIF: a green PR gets a plantbug comment showing a real missed bug -->
 
@@ -32,7 +32,7 @@ In production, every page would repeat the first item of the next page.
 **Missed 3: error swallowed** (src/jobs/sync.py:88)
 ...
 
-<sub>3 more caught · 8 mutants · 2m 41s · $0.02 · reply `/fix-tests` to hand these to your agent</sub>
+<sub>8 bugs planted · 2m 41s · $0.0030 · claude-haiku-5-5</sub>
 ````
 
 It leads with the bugs, not a score, and shows at most 3, ranked by risk. It never blocks your merge unless you turn that on.
@@ -52,7 +52,7 @@ Mutation testing answers exactly that, but classic tools are slow, noisy, and ne
 3. **Filter the noise.** Drop bugs that don't compile and bugs that change nothing. A build failure never counts as a catch.
 4. **Run only the relevant tests** on each bug, in a throwaway git worktree, in parallel, with a time limit.
 5. **Report.** One PR comment with the missed bugs, each as a small diff and a one-line "in production this would…" story.
-6. **Fix (optional).** Reply `/fix-tests` and your agent writes the missing tests. A new test only counts if it passes on the original code, fails on the bug, and leaves the source untouched, so the agent can't game it.
+6. **Fix (optional).** Hand the missed bugs to your coding agent with the prompt plantbug writes, and it adds the missing tests. A new test only counts if it passes on the original code, fails on the bug, and leaves the source untouched, so the agent can't game it.
 
 Mutants are cached by a hash of the diff, so re-running CI gives the same verdict.
 
@@ -76,7 +76,7 @@ Once it's published this becomes `npx plantbug check --diff main`. Useful option
 | `--diff <ref>` | Branch to compare against. Uncommitted and untracked files count too. |
 | `--description-file <f>` | The PR description, so plantbug can plant bugs that break what it promises. Defaults to your commit messages. |
 | `--count <n>` | How many bugs to plant (default 8) |
-| `--provider`, `--model` | `anthropic` (default, `claude-haiku-5-5`), `openai`, or `ollama` with `--model` |
+| `--provider`, `--model` | `anthropic` (default, `claude-haiku-5-5`), `openai` (`gpt-6-luna`), or `ollama` with `--model` |
 | `--test-command "<cmd>"` | Your own test command. `{files}` becomes the relevant test files. |
 | `--fail-below <percent>` | Exit 1 when the tests catch less than this share |
 | `--all`, `--json`, `--verbose` | Every missed bug, machine-readable output, or progress details |
@@ -103,15 +103,24 @@ jobs:
       - uses: nurlanmnn/plantbug@main   # becomes @v1 at the first release
         with:
           api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # provider: openai                    # then pass secrets.OPENAI_API_KEY as api-key
           # test-command: npm test -- {files}   # optional, auto-detected for vitest, jest and pytest
           # fail-below: 70                      # optional, comment-only by default
 ```
 
-It posts one comment per PR and updates it on every push. The result also goes to the job summary, and the `score` output holds the percent caught. Other inputs: `provider` (`anthropic`, `openai`, `ollama`), `model`, `base-url`, `count`, `timeout`, `base`, `working-directory`.
+It posts one comment per PR and updates it on every push. The result also goes to the job summary, and the `score` output holds the percent caught. Other inputs: `provider` (`anthropic`, `openai`, `ollama`), `model`, `base-url`, `count`, `timeout`, `base`, `description-file`, `working-directory`.
 
-### Agent skill (planned)
+### Agent skill
 
-Install the plantbug skill so Claude Code, Codex or Cursor runs it before opening a PR and fixes its own weak tests.
+[`skills/plantbug/SKILL.md`](skills/plantbug/SKILL.md) teaches Claude Code, Codex or Cursor to run plantbug before opening a PR, add tests for the bugs it missed (without touching the source), and re-run to confirm. Copy the `skills/plantbug` folder into your agent's skills directory, for example `.claude/skills/` in your repo.
+
+### Hand the gaps to your agent
+
+```bash
+npx plantbug check --diff main --fix-prompt
+```
+
+This prints the missed bugs as instructions for a coding agent, with the rules that keep it honest. The PR comment includes the same prompt in a fold. plantbug caches the planted bugs per source diff, so after the agent adds tests, a re-run plants the same bugs and shows whether the new tests catch them. If the agent edits the source instead, the diff changes and fresh bugs are planted.
 
 ## Works well with `tdd`
 

@@ -164,6 +164,7 @@ describe("plantbug check --comment", () => {
     const post = requests.find((r) => r.method === "POST");
     expect(post?.url).toBe("/repos/o/r/issues/7/comments");
     expect(post?.body.body).toContain("https://github.com/o/r/blob/abc123/src/discount.ts#L");
+    expect(post?.body.body).toContain("Prompt to hand these to your coding agent");
 
     requests.length = 0;
     existing = [{ id: 99, body: `${COMMENT_MARKER}\nold`, html_url: "x" }];

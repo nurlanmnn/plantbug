@@ -1,0 +1,49 @@
+name: Live demo
+# Runs plantbug with a real model on the TypeScript and Python demos.
+# Needs the OPENAI_API_KEY or ANTHROPIC_API_KEY secret, so it doesn't run for fork PRs.
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        demo: [demo-ts, demo-py]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest
+      - name: Build the demo repo
+        env:
+          DEMO_NAME: ${{ matrix.demo }}
+        run: |
+          demo="$RUNNER_TEMP/demo"
+          mkdir -p "$demo" && cd "$demo"
+          git init -q -b main
+          git config user.name ci && git config user.email ci@example.com
+          cp -r "$GITHUB_WORKSPACE/examples/$DEMO_NAME/before/." . && git add -A && git commit -qm initial
+          git checkout -qb feature
+          cp -r "$GITHUB_WORKSPACE/examples/$DEMO_NAME/after/." . && git add -A && git commit -qm "Add the feature"
+          git remote add origin "$demo"
+          if [ -f package.json ]; then npm install --no-audit --no-fund --loglevel=error; echo node_modules >> .git/info/exclude; fi
+          echo "DEMO=$demo" >> "$GITHUB_ENV"
+      - name: Run plantbug with a real model
+        uses: ./
+        with:
+          # Uses OpenAI when that secret exists, otherwise Anthropic.
+          provider: ${{ secrets.OPENAI_API_KEY != '' && 'openai' || 'anthropic' }}
+          api-key: ${{ secrets.OPENAI_API_KEY || secrets.ANTHROPIC_API_KEY }}
+          working-directory: ${{ env.DEMO }}
+          base: main
+          description-file: ${{ github.workspace }}/examples/${{ matrix.demo }}/PR.md
+          comment: "false"

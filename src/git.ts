@@ -25,8 +25,9 @@ export async function mergeBase(root: string, base: string): Promise<string> {
  * The diff from the merge base to the working tree, so uncommitted edits count.
  * `unified` is the number of context lines.
  */
-export async function diffText(root: string, baseSha: string, unified: number): Promise<string> {
-  return git(["diff", `--unified=${unified}`, "--no-color", "--no-ext-diff", "--find-renames", baseSha], root);
+export async function diffText(root: string, baseSha: string, unified: number, paths: string[] = []): Promise<string> {
+  const args = ["diff", `--unified=${unified}`, "--no-color", "--no-ext-diff", "--find-renames", baseSha];
+  return git(paths.length ? [...args, "--", ...paths] : args, root);
 }
 
 /** Parse a `git diff --unified=0` into the changed line ranges of each file's new version. */

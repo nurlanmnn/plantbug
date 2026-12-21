@@ -83,7 +83,48 @@ describe("prompt", () => {
 
   it("falls back to inferring intent when there's no description", () => {
     const p = planPrompt({ description: "", diff: "+x", files: [], count: 5 });
-    expect(p).toContain("Plant exactly 5 bugs");
+    expect(p).toContain("Plant up to 5 bugs");
     expect(p).toContain("No description given");
+  });
+});
+
+describe("openai provider", () => {
+  it("sends a strict JSON schema and max_completion_tokens, and uses the cheap default model", async () => {
+    const { createProvider } = await import("../src/llm/index.js");
+    const calls: any[] = [];
+    const original = globalThis.fetch;
+    globalThis.fetch = (async (_url: string, init: RequestInit) => {
+      calls.push(JSON.parse(String(init.body)));
+      return new Response(
+        JSON.stringify({
+          choices: [{ finish_reason: "stop", message: { content: JSON.stringify(PLAN) } }],
+          usage: { prompt_tokens: 1000, completion_tokens: 200 },
+        }),
+        { status: 200 },
+      );
+    }) as typeof fetch;
+    try {
+      const provider = createProvider({ provider: "openai" }, { OPENAI_API_KEY: "k" });
+      expect(provider.model).toBe("gpt-6-luna");
+      const res = await provider.generate({ system: "s", prompt: "p", schema: MutantPlanSchema, schemaName: "mutant_plan", maxTokens: 8000 });
+      expect(res.data).toEqual(PLAN);
+      expect(res.usage.costUsd).toBeCloseTo((1000 * 0.1 + 200 * 0.5) / 1e6);
+      expect(calls[0].max_completion_tokens).toBe(16000);
+      expect(calls[0].response_format.json_schema.strict).toBe(true);
+      expect(calls[0].response_format.json_schema.schema.$schema).toBeUndefined();
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+});
+
+describe("test environment", () => {
+  it("never passes model keys or GitHub tokens to the code under test", async () => {
+    const { sandboxEnv } = await import("../src/runner.js");
+    const env = sandboxEnv("/x", { ANTHROPIC_API_KEY: "a", OPENAI_API_KEY: "o", GITHUB_TOKEN: "g", PATH: "/bin" });
+    expect(env.ANTHROPIC_API_KEY).toBeUndefined();
+    expect(env.OPENAI_API_KEY).toBeUndefined();
+    expect(env.GITHUB_TOKEN).toBeUndefined();
+    expect(env.PATH).toBe("/bin");
   });
 });
