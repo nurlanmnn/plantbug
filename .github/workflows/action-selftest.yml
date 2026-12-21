@@ -31,6 +31,7 @@ jobs:
         uses: ./
         with:
           working-directory: ${{ env.DEMO }}
+          base: main
           mutants: ${{ github.workspace }}/examples/demo-ts/mutants.json
           comment: "false"
       - name: Check the result

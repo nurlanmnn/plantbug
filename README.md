@@ -107,7 +107,7 @@ jobs:
           # fail-below: 70                      # optional, comment-only by default
 ```
 
-It posts one comment per PR and updates it on every push. The result also goes to the job summary, and the `score` output holds the percent caught. Other inputs: `provider` (`anthropic`, `openai`, `ollama`), `model`, `base-url`, `count`, `timeout`, `working-directory`.
+It posts one comment per PR and updates it on every push. The result also goes to the job summary, and the `score` output holds the percent caught. Other inputs: `provider` (`anthropic`, `openai`, `ollama`), `model`, `base-url`, `count`, `timeout`, `base`, `working-directory`.
 
 ### Agent skill (planned)
 

@@ -33,6 +33,9 @@ inputs:
   fail-below:
     description: Fail the check when tests catch less than this percent of planted bugs. Empty means comment only.
     required: false
+  base:
+    description: Branch to compare against. Defaults to the pull request's base branch.
+    required: false
   working-directory:
     description: Directory of the project to check
     required: false
@@ -88,7 +91,7 @@ runs:
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       env:
-        BASE_REF: ${{ github.base_ref }}
+        BASE_REF: ${{ inputs.base || github.base_ref }}
       run: |
         if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
           git fetch --no-tags --quiet --unshallow origin
@@ -116,6 +119,7 @@ runs:
         INPUT_FAIL_BELOW: ${{ inputs.fail-below }}
         INPUT_COMMENT: ${{ inputs.comment }}
         INPUT_MUTANTS: ${{ inputs.mutants }}
+        INPUT_BASE: ${{ inputs.base }}
       run: |
         case "$INPUT_PROVIDER" in
           anthropic) export ANTHROPIC_API_KEY="$INPUT_API_KEY" ;;
@@ -124,6 +128,7 @@ runs:
         args=(check --count "$INPUT_COUNT" --timeout "$INPUT_TIMEOUT")
         if [ -n "$INPUT_MUTANTS" ]; then args+=(--mutants "$INPUT_MUTANTS"); else args+=(--provider "$INPUT_PROVIDER"); fi
         [ "$INPUT_COMMENT" = "true" ] && args+=(--comment)
+        [ -n "$INPUT_BASE" ] && args+=(--diff "origin/$INPUT_BASE")
         [ -n "$INPUT_MODEL" ] && args+=(--model "$INPUT_MODEL")
         [ -n "$INPUT_BASE_URL" ] && args+=(--base-url "$INPUT_BASE_URL")
         [ -n "$INPUT_TEST_COMMAND" ] && args+=(--test-command "$INPUT_TEST_COMMAND")
