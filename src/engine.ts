@@ -74,7 +74,11 @@ export async function check(opts: CheckOptions): Promise<RunReport> {
   // 1. Plan the bugs, or reuse the plan for this exact diff.
   const description = opts.description ?? (await commitMessages(root, baseSha));
   const diff3 = await diffText(root, baseSha, 3);
-  const key = cacheKey([PROMPT_VERSION, provider.name, provider.model, opts.count, description, diff3]);
+  // The cache key covers the source changes only, not tests or commit messages. When an
+  // agent adds tests to catch the missed bugs, the re-run plants the same bugs, so the
+  // new tests are judged against exactly what they were written for.
+  const sourceDiff = await diffText(root, baseSha, 3, targets.map((f) => f.path));
+  const key = cacheKey([PROMPT_VERSION, provider.name, provider.model, opts.count, opts.description ?? "", sourceDiff]);
   let plan = opts.cache ? await loadPlan(root, key) : undefined;
   const cached = plan !== undefined;
   if (plan) {

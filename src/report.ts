@@ -165,6 +165,15 @@ export function renderMarkdown(
     if (report.testCommand) out.push(`\nTests run: \`${report.testCommand}\``);
     out.push("\n</details>");
   }
+  const prompt = opts.fixHint ? fixPrompt(report) : undefined;
+  if (prompt) {
+    out.push("");
+    out.push("<details><summary>🤖 Prompt to hand these to your coding agent</summary>\n");
+    out.push("````text");
+    out.push(prompt);
+    out.push("````");
+    out.push("\n</details>");
+  }
   const footer = [
     `${s.planted} bugs planted`,
     seconds(report.durationMs),
@@ -172,7 +181,41 @@ export function renderMarkdown(
     report.model,
   ];
   out.push("");
-  const hint = opts.fixHint && s.missed.length > 0 ? " · ask your agent to add tests that catch these" : "";
-  out.push(`<sub>${footer.join(" · ")}${hint} · [plantbug](https://github.com/nurlanmnn/plantbug)</sub>`);
+  out.push(`<sub>${footer.join(" · ")} · [plantbug](https://github.com/nurlanmnn/plantbug)</sub>`);
   return out.join("\n");
+}
+
+/**
+ * Instructions for a coding agent to close the gaps. The rules are what make
+ * the loop safe: a test that copies the implementation, or a change to the
+ * source, doesn't count.
+ */
+export function fixPrompt(report: RunReport, opts: { rerun?: string } = {}): string | undefined {
+  const { missed } = summarize(report);
+  if (missed.length === 0) return undefined;
+  const rerun = opts.rerun ?? `npx plantbug check --diff ${report.base}`;
+  const bugs = missed.map(
+    (m, i) =>
+      `${i + 1}. ${m.title} (${m.file}${m.line ? `:${m.line}` : ""})\n   If this code:\n${indent(m.original)}\n   were changed to:\n${indent(m.mutated)}\n   no test would fail. ${m.story}`,
+  );
+  return [
+    `plantbug planted bugs in this change and the tests missed ${missed.length} of them. Add or strengthen tests so each of these bugs would make a test fail.`,
+    "",
+    ...bugs,
+    "",
+    "Rules:",
+    "- Do not change any source file. Only add or edit tests.",
+    "- Each new assertion must pass on the current code and fail if the bug above were planted.",
+    "- Test the behavior the change is meant to have, not a copy of the implementation.",
+    "- If a bug is not worth a test (for example the behavior is intentionally unspecified), say why instead of writing one.",
+    `- When done, run \`${rerun}\` and confirm these bugs are now caught.`,
+  ].join("\n");
+}
+
+function indent(code: string): string {
+  return code
+    .replace(/\n$/, "")
+    .split("\n")
+    .map((l) => `       ${l}`)
+    .join("\n");
 }
