@@ -6,6 +6,9 @@ import type { z } from "zod";
 import type { Usage } from "../types.js";
 import type { Provider, StructuredRequest } from "./provider.js";
 
+/** OpenAI's cheapest current text model (checked against their pricing page, 2026-12-21). */
+export const DEFAULT_OPENAI_MODEL = "gpt-6-luna";
+
 export type ProviderName = "anthropic" | "openai" | "ollama" | "file";
 
 export interface ProviderOptions {
@@ -30,12 +33,11 @@ export function createProvider(opts: ProviderOptions, env = process.env): Provid
       return anthropicProvider(opts.model ?? DEFAULT_ANTHROPIC_MODEL);
     case "openai":
       if (!env.OPENAI_API_KEY && !opts.baseUrl) throw new Error("Set OPENAI_API_KEY to use --provider openai.");
-      if (!opts.model) throw new Error("Pass the model to use with --model, for example --model <your cheapest OpenAI model>.");
       return openAICompatibleProvider({
         name: "openai",
         baseUrl: opts.baseUrl ?? env.OPENAI_BASE_URL ?? "https://api.openai.com/v1",
         apiKey: env.OPENAI_API_KEY,
-        model: opts.model,
+        model: opts.model ?? DEFAULT_OPENAI_MODEL,
       });
     case "ollama":
       if (!opts.model) throw new Error("Pass a model you've pulled with --model, for example --model qwen2.5-coder.");

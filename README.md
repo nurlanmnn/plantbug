@@ -76,7 +76,7 @@ Once it's published this becomes `npx plantbug check --diff main`. Useful option
 | `--diff <ref>` | Branch to compare against. Uncommitted and untracked files count too. |
 | `--description-file <f>` | The PR description, so plantbug can plant bugs that break what it promises. Defaults to your commit messages. |
 | `--count <n>` | How many bugs to plant (default 8) |
-| `--provider`, `--model` | `anthropic` (default, `claude-haiku-5-5`), `openai`, or `ollama` with `--model` |
+| `--provider`, `--model` | `anthropic` (default, `claude-haiku-5-5`), `openai` (`gpt-6-luna`), or `ollama` with `--model` |
 | `--test-command "<cmd>"` | Your own test command. `{files}` becomes the relevant test files. |
 | `--fail-below <percent>` | Exit 1 when the tests catch less than this share |
 | `--all`, `--json`, `--verbose` | Every missed bug, machine-readable output, or progress details |
@@ -103,6 +103,7 @@ jobs:
       - uses: nurlanmnn/plantbug@main   # becomes @v1 at the first release
         with:
           api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # provider: openai                    # then pass secrets.OPENAI_API_KEY as api-key
           # test-command: npm test -- {files}   # optional, auto-detected for vitest, jest and pytest
           # fail-below: 70                      # optional, comment-only by default
 ```

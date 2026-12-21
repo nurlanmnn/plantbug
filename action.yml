@@ -7,14 +7,14 @@ branding:
 
 inputs:
   api-key:
-    description: API key for the model provider. For Anthropic, pass secrets.ANTHROPIC_API_KEY.
+    description: API key for the model provider, e.g. secrets.ANTHROPIC_API_KEY or secrets.OPENAI_API_KEY (with provider openai).
     required: false
   provider:
     description: anthropic, openai or ollama
     required: false
     default: anthropic
   model:
-    description: Model id. Defaults to claude-haiku-5-5 for anthropic. Required for openai and ollama.
+    description: Model id. Defaults to claude-haiku-5-5 for anthropic and gpt-6-luna for openai. Required for ollama.
     required: false
   base-url:
     description: Base URL for an OpenAI-compatible server

@@ -18,7 +18,7 @@ Options:
   --count <n>             How many bugs to plant (default: 8)
   --provider <name>       anthropic, openai, ollama or file (default: anthropic, or openai if only
                           OPENAI_API_KEY is set)
-  --model <id>            Model to use (default for anthropic: claude-haiku-5-5)
+  --model <id>            Model to use (defaults: claude-haiku-5-5 for anthropic, gpt-6-luna for openai)
   --base-url <url>        Base URL for openai or ollama compatible servers
   --mutants <file.json>   Use a prepared plan instead of calling a model (implies --provider file)
   --test-command <cmd>    How to run tests. {files} is replaced by the relevant test files.

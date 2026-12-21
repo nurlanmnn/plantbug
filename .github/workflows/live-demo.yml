@@ -1,6 +1,6 @@
 name: Live demo
 # Runs plantbug with a real model on the TypeScript and Python demos.
-# Needs the ANTHROPIC_API_KEY secret, so it doesn't run for fork PRs.
+# Needs the OPENAI_API_KEY or ANTHROPIC_API_KEY secret, so it doesn't run for fork PRs.
 on:
   pull_request:
   workflow_dispatch:
@@ -40,7 +40,9 @@ jobs:
       - name: Run plantbug with a real model
         uses: ./
         with:
-          api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Uses OpenAI when that secret exists, otherwise Anthropic.
+          provider: ${{ secrets.OPENAI_API_KEY != '' && 'openai' || 'anthropic' }}
+          api-key: ${{ secrets.OPENAI_API_KEY || secrets.ANTHROPIC_API_KEY }}
           working-directory: ${{ env.DEMO }}
           base: main
           description-file: ${{ github.workspace }}/examples/${{ matrix.demo }}/PR.md
