@@ -83,7 +83,7 @@ describe("prompt", () => {
 
   it("falls back to inferring intent when there's no description", () => {
     const p = planPrompt({ description: "", diff: "+x", files: [], count: 5 });
-    expect(p).toContain("Plant exactly 5 bugs");
+    expect(p).toContain("Plant up to 5 bugs");
     expect(p).toContain("No description given");
   });
 });

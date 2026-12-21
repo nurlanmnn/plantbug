@@ -19,7 +19,7 @@ import { addUsage, JudgeSchema, type Provider } from "./llm/provider.js";
 import { applyMutation, isNoOp, locate, syntaxError, touchesRanges } from "./mutate.js";
 import { JUDGE_SYSTEM, judgePrompt, listing, PLAN_SYSTEM, planPrompt, PROMPT_VERSION } from "./prompt.js";
 import { customRunner, detectRunner, tail, type TestRunner } from "./runner.js";
-import { isTestFile, languageOf, mapTests, type Language } from "./testmap.js";
+import { isTestFile, isTestSupport, languageOf, mapTests, type Language } from "./testmap.js";
 import { MutantPlanSchema, type ChangedFile, type MutantResult, type RunReport, type Usage } from "./types.js";
 
 export interface CheckOptions {
@@ -50,7 +50,7 @@ export async function check(opts: CheckOptions): Promise<RunReport> {
   let usage: Usage = { inputTokens: 0, outputTokens: 0, costUsd: provider.name === "file" ? 0 : undefined };
 
   const changed = parseDiff(await diffText(root, baseSha, 0));
-  const targets = changed.filter((f) => !isTestFile(f.path) && SUPPORTED.includes(languageOf(f.path)));
+  const targets = changed.filter((f) => !isTestSupport(f.path) && SUPPORTED.includes(languageOf(f.path)));
   const changedTests = changed.filter((f) => isTestFile(f.path)).map((f) => f.path);
   const emptyReport = (testCommand = ""): RunReport => ({
     base,
@@ -95,7 +95,7 @@ export async function check(opts: CheckOptions): Promise<RunReport> {
       }),
       schema: MutantPlanSchema,
       schemaName: "mutant_plan",
-      maxTokens: 8000,
+      maxTokens: 16000,
     });
     plan = res.data;
     usage = addUsage(usage, res.usage);
@@ -203,7 +203,7 @@ export async function check(opts: CheckOptions): Promise<RunReport> {
           const file = path.join(sb.dir, p.result.file);
           const original = await readFile(file, "utf8");
           const base = baselineMs.get(p.runner.describe(p.tests)) ?? 10_000;
-          const limit = Math.min(opts.timeoutMs, Math.max(15_000, base * 3 + 5_000));
+          const limit = Math.min(opts.timeoutMs, Math.max(20_000, base * 5 + 10_000));
           await writeFile(file, p.mutatedSource);
           try {
             const r = await p.runner.run(sb.dir, p.tests, limit);
