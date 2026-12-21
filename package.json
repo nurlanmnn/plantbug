@@ -1,0 +1,44 @@
+{
+  "name": "plantbug",
+  "version": "0.1.0",
+  "description": "Plants realistic bugs in your PR's changed lines and tells you which ones your tests miss.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "plantbug": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "mutation-testing",
+    "testing",
+    "ai",
+    "agents",
+    "github-action",
+    "claude-code"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nurlanmnn/plantbug.git"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
+    "@babel/parser": "^8.1.9",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

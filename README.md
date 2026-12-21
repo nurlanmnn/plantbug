@@ -4,7 +4,7 @@
 
 plantbug plants a few realistic bugs in the lines your PR changed, reruns your tests, and tells you which bugs slipped through. It's built for code written by AI agents (Claude Code, Codex, Cursor), where the same model writes the code *and* the tests and a green suite no longer proves much.
 
-> **Status: early development.** This README describes v1, which is being built now. Star or watch the repo to follow along. Nothing below is installable yet.
+> **Status: early development.** The CLI core works from source (TypeScript and Python projects). It isn't on npm yet, and the GitHub Action and agent skill are next. Star or watch the repo to follow along.
 
 <!-- TODO: 20-second GIF: a green PR gets a plantbug comment showing a real missed bug -->
 
@@ -56,16 +56,34 @@ Mutation testing answers exactly that, but classic tools are slow, noisy, and ne
 
 Mutants are cached by a hash of the diff, so re-running CI gives the same verdict.
 
-## Quick start (planned)
+## Quick start
 
-### CLI
+### CLI (from source, for now)
 
 ```bash
-export ANTHROPIC_API_KEY=...   # or OPENAI_API_KEY, or use Ollama
-npx plantbug check --diff main
+git clone https://github.com/nurlanmnn/plantbug && cd plantbug
+npm install && npm run build
+
+cd /path/to/your/repo              # on your feature branch, dependencies installed
+export ANTHROPIC_API_KEY=...       # or OPENAI_API_KEY, or run Ollama locally
+node /path/to/plantbug/dist/cli.js check --diff main
 ```
 
-### GitHub Action
+Once it's published this becomes `npx plantbug check --diff main`. Useful options:
+
+| Option | What it does |
+|---|---|
+| `--diff <ref>` | Branch to compare against. Uncommitted and untracked files count too. |
+| `--description-file <f>` | The PR description, so plantbug can plant bugs that break what it promises. Defaults to your commit messages. |
+| `--count <n>` | How many bugs to plant (default 8) |
+| `--provider`, `--model` | `anthropic` (default, `claude-haiku-5-5`), `openai`, or `ollama` with `--model` |
+| `--test-command "<cmd>"` | Your own test command. `{files}` becomes the relevant test files. |
+| `--fail-below <percent>` | Exit 1 when the tests catch less than this share |
+| `--all`, `--json`, `--verbose` | Every missed bug, machine-readable output, or progress details |
+
+Try it without an API key on the demos in [`examples/`](examples/).
+
+### GitHub Action (planned)
 
 ```yaml
 # .github/workflows/plantbug.yml
@@ -88,7 +106,7 @@ jobs:
           # fail-below: 70           # optional, comment-only by default
 ```
 
-### Agent skill
+### Agent skill (planned)
 
 Install the plantbug skill so Claude Code, Codex or Cursor runs it before opening a PR and fixes its own weak tests.
 
