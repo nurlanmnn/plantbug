@@ -1,0 +1,67 @@
+{
+  "mutants": [
+    {
+      "file": "src/discount.ts",
+      "original": "  if (total >= 50) {",
+      "mutated": "  if (total > 50) {",
+      "title": "$50 orders lose the discount",
+      "story": "In production, a customer spending exactly $50 would not get the 10% off the code promises.",
+      "kind": "requirement",
+      "risk": 3
+    },
+    {
+      "file": "src/discount.ts",
+      "original": "  if (code !== \"SAVE10\") {\n    throw new UnknownCodeError(`Unknown discount code: ${code}`);\n  }",
+      "mutated": "  if (code !== \"SAVE10\") {\n    return total;\n  }",
+      "title": "unknown codes silently accepted",
+      "story": "In production, a typo'd or expired code would be accepted with no error, so the customer never learns it didn't apply.",
+      "kind": "requirement",
+      "risk": 4
+    },
+    {
+      "file": "src/discount.ts",
+      "original": "    return Math.round(total * 0.9 * 100) / 100;",
+      "mutated": "    return Math.round(total * 0.8 * 100) / 100;",
+      "title": "discount doubled to 20%",
+      "story": "In production, every SAVE10 order would get twice the discount.",
+      "kind": "logic",
+      "risk": 5
+    },
+    {
+      "file": "src/discount.ts",
+      "original": "  if (code === \"FREESHIP\") return total;",
+      "mutated": "  if (code === \"FREESHIP\") return total * 0.9;",
+      "title": "FREESHIP also takes 10% off",
+      "story": "In production, FREESHIP would quietly give 10% off on top of free shipping.",
+      "kind": "requirement",
+      "risk": 3
+    },
+    {
+      "file": "src/discount.ts",
+      "original": " * SAVE10 takes 10% off orders of $50 or more. FREESHIP is handled at checkout.",
+      "mutated": " * SAVE10 takes 10% off orders over $50. FREESHIP is handled at checkout.",
+      "title": "comment-only change",
+      "story": "In production, nothing would change.",
+      "kind": "logic",
+      "risk": 1
+    },
+    {
+      "file": "src/discount.ts",
+      "original": "  const total = subtotal(items);",
+      "mutated": "  const total = subtotal(items;",
+      "title": "broken syntax",
+      "story": "In production, the build would fail.",
+      "kind": "logic",
+      "risk": 1
+    },
+    {
+      "file": "src/cart.ts",
+      "original": "  return items.reduce((sum, item) => sum + item.price * item.quantity, 0);",
+      "mutated": "  return items.reduce((sum, item) => sum + item.price, 0);",
+      "title": "quantity ignored",
+      "story": "In production, carts would be charged for one of each item.",
+      "kind": "logic",
+      "risk": 5
+    }
+  ]
+}

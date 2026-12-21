@@ -1,0 +1,31 @@
+{
+  "mutants": [
+    {
+      "file": "shop/refunds.py",
+      "original": "    if not user.is_admin:\n        raise RefundError(\"only admins can issue refunds\")",
+      "mutated": "    if False:\n        raise RefundError(\"only admins can issue refunds\")",
+      "title": "admin check skipped",
+      "story": "In production, any user could refund money to themselves.",
+      "kind": "security",
+      "risk": 5
+    },
+    {
+      "file": "shop/refunds.py",
+      "original": "    return min(amount, order_total)",
+      "mutated": "    return amount",
+      "title": "refund can exceed the order",
+      "story": "In production, a refund of $500 on a $100 order would pay out $500.",
+      "kind": "requirement",
+      "risk": 5
+    },
+    {
+      "file": "shop/refunds.py",
+      "original": "    return min(amount, order_total)",
+      "mutated": "    return min(amount, order_total) / 2",
+      "title": "refund halved",
+      "story": "In production, customers would get half their refund.",
+      "kind": "logic",
+      "risk": 4
+    }
+  ]
+}
