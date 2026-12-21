@@ -20,6 +20,19 @@ export function isTestFile(file: string): boolean {
   return false;
 }
 
+/**
+ * Test helpers, fixtures and self-check scripts. Bugs planted there test the
+ * tests, not the product, so they are never mutation targets.
+ */
+export function isTestSupport(file: string): boolean {
+  if (isTestFile(file)) return true;
+  const parts = file.split("/");
+  const dirs = parts.slice(0, -1);
+  if (dirs.some((d) => /^(?:tests?|__tests__|testing|fixtures|__fixtures__|__mocks__|e2e|cypress|playwright)$/i.test(d))) return true;
+  const base = parts[parts.length - 1];
+  return /^(?:conftest|selftest|self_test)\.py$/.test(base) || /\.(?:stories|pw|e2e|cy)\.[cm]?[jt]sx?$/.test(base);
+}
+
 /** The parts of a path's file name that tests usually repeat: `src/auth/session.ts` -> `session`. */
 function stem(file: string): string {
   return path.posix.basename(file).replace(/\.[^.]+$/, "").replace(/\.(?:test|spec)$/, "").replace(/^test_|_test$/g, "");
