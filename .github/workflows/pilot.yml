@@ -1,0 +1,19 @@
+name: Pilot
+# Measures plantbug's precision on real agent-written PRs.
+on:
+  pull_request:
+    paths: ["pilot/**", ".github/workflows/pilot.yml"]
+permissions:
+  contents: read
+jobs:
+  discover:
+    if: hashFiles('pilot/prs.json') == ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node pilot/discover.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
