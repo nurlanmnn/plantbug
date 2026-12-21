@@ -7,7 +7,6 @@ permissions:
   contents: read
 jobs:
   discover:
-    if: hashFiles('pilot/prs.json') == ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
