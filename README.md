@@ -4,7 +4,7 @@
 
 plantbug plants a few realistic bugs in the lines your PR changed, reruns your tests, and tells you which bugs slipped through. It's built for code written by AI agents (Claude Code, Codex, Cursor), where the same model writes the code *and* the tests and a green suite no longer proves much.
 
-> **Status: early development.** The CLI core works from source (TypeScript and Python projects). It isn't on npm yet, and the GitHub Action and agent skill are next. Star or watch the repo to follow along.
+> **Status: early development.** The CLI and GitHub Action are in place for TypeScript/JavaScript and Python projects. It isn't on npm yet, and the agent skill is next. Star or watch the repo to follow along.
 
 <!-- TODO: 20-second GIF: a green PR gets a plantbug comment showing a real missed bug -->
 
@@ -83,7 +83,7 @@ Once it's published this becomes `npx plantbug check --diff main`. Useful option
 
 Try it without an API key on the demos in [`examples/`](examples/).
 
-### GitHub Action (planned)
+### GitHub Action
 
 ```yaml
 # .github/workflows/plantbug.yml
@@ -99,12 +99,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: nurlanmnn/plantbug@v1
+      # Install your project's dependencies here, as your normal CI does (npm ci, pip install ...).
+      - uses: nurlanmnn/plantbug@main   # becomes @v1 at the first release
         with:
           api-key: ${{ secrets.ANTHROPIC_API_KEY }}
-          # test-command: npm test   # optional, auto-detected otherwise
-          # fail-below: 70           # optional, comment-only by default
+          # test-command: npm test -- {files}   # optional, auto-detected for vitest, jest and pytest
+          # fail-below: 70                      # optional, comment-only by default
 ```
+
+It posts one comment per PR and updates it on every push. The result also goes to the job summary, and the `score` output holds the percent caught. Other inputs: `provider` (`anthropic`, `openai`, `ollama`), `model`, `base-url`, `count`, `timeout`, `working-directory`.
 
 ### Agent skill (planned)
 

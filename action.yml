@@ -1,0 +1,131 @@
+name: plantbug
+description: Plants realistic bugs in a PR's changed lines and comments with the ones its tests miss.
+author: nurlanmnn
+branding:
+  icon: crosshair
+  color: green
+
+inputs:
+  api-key:
+    description: API key for the model provider. For Anthropic, pass secrets.ANTHROPIC_API_KEY.
+    required: false
+  provider:
+    description: anthropic, openai or ollama
+    required: false
+    default: anthropic
+  model:
+    description: Model id. Defaults to claude-haiku-5-5 for anthropic. Required for openai and ollama.
+    required: false
+  base-url:
+    description: Base URL for an OpenAI-compatible server
+    required: false
+  count:
+    description: How many bugs to plant
+    required: false
+    default: "8"
+  test-command:
+    description: How to run tests. {files} is replaced by the relevant test files. Auto-detected for vitest, jest and pytest.
+    required: false
+  timeout:
+    description: Longest a single test run may take, in seconds
+    required: false
+    default: "300"
+  fail-below:
+    description: Fail the check when tests catch less than this percent of planted bugs. Empty means comment only.
+    required: false
+  working-directory:
+    description: Directory of the project to check
+    required: false
+    default: "."
+  comment:
+    description: Post the result as a PR comment. Set to "false" to only write the job summary.
+    required: false
+    default: "true"
+  mutants:
+    description: Path to a prepared plan (JSON) to use instead of a model. Used for demos and self-tests.
+    required: false
+  github-token:
+    description: Token used to post the PR comment
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  score:
+    description: Percent of planted bugs the tests caught (empty when none could be planted)
+    value: ${{ steps.run.outputs.score }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check for an API key
+      id: gate
+      shell: bash
+      env:
+        API_KEY: ${{ inputs.api-key }}
+        PROVIDER: ${{ inputs.provider }}
+        MUTANTS: ${{ inputs.mutants }}
+        IS_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+      run: |
+        if [ -z "$API_KEY" ] && [ -z "$MUTANTS" ] && [ "$PROVIDER" != "ollama" ]; then
+          if [ "$IS_FORK" = "true" ]; then
+            echo "::notice title=plantbug skipped::PRs from forks can't read repository secrets, so there is no API key. Run plantbug locally or on a schedule for this PR."
+          else
+            echo "::warning title=plantbug skipped::No api-key input. Add your model API key as a repository secret and pass it with 'api-key'."
+          fi
+          echo "skip=true" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Install plantbug
+      if: steps.gate.outputs.skip != 'true'
+      shell: bash
+      run: |
+        node -e 'const [maj]=process.versions.node.split("."); if (+maj < 20) { console.error("plantbug needs Node 20 or newer"); process.exit(1) }'
+        npm ci --prefix "$GITHUB_ACTION_PATH" --no-audit --no-fund --loglevel=error
+        npm run --prefix "$GITHUB_ACTION_PATH" --silent build
+
+    - name: Fetch the base branch
+      if: steps.gate.outputs.skip != 'true'
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        BASE_REF: ${{ github.base_ref }}
+      run: |
+        if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+          git fetch --no-tags --quiet --unshallow origin
+        fi
+        if [ -n "$BASE_REF" ]; then
+          git fetch --no-tags --quiet origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+        else
+          git fetch --no-tags --quiet origin
+        fi
+
+    - name: Run plantbug
+      id: run
+      if: steps.gate.outputs.skip != 'true'
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        INPUT_API_KEY: ${{ inputs.api-key }}
+        INPUT_PROVIDER: ${{ inputs.provider }}
+        INPUT_MODEL: ${{ inputs.model }}
+        INPUT_BASE_URL: ${{ inputs.base-url }}
+        INPUT_COUNT: ${{ inputs.count }}
+        INPUT_TEST_COMMAND: ${{ inputs.test-command }}
+        INPUT_TIMEOUT: ${{ inputs.timeout }}
+        INPUT_FAIL_BELOW: ${{ inputs.fail-below }}
+        INPUT_COMMENT: ${{ inputs.comment }}
+        INPUT_MUTANTS: ${{ inputs.mutants }}
+      run: |
+        case "$INPUT_PROVIDER" in
+          anthropic) export ANTHROPIC_API_KEY="$INPUT_API_KEY" ;;
+          openai) export OPENAI_API_KEY="$INPUT_API_KEY" ;;
+        esac
+        args=(check --count "$INPUT_COUNT" --timeout "$INPUT_TIMEOUT")
+        if [ -n "$INPUT_MUTANTS" ]; then args+=(--mutants "$INPUT_MUTANTS"); else args+=(--provider "$INPUT_PROVIDER"); fi
+        [ "$INPUT_COMMENT" = "true" ] && args+=(--comment)
+        [ -n "$INPUT_MODEL" ] && args+=(--model "$INPUT_MODEL")
+        [ -n "$INPUT_BASE_URL" ] && args+=(--base-url "$INPUT_BASE_URL")
+        [ -n "$INPUT_TEST_COMMAND" ] && args+=(--test-command "$INPUT_TEST_COMMAND")
+        [ -n "$INPUT_FAIL_BELOW" ] && args+=(--fail-below "$INPUT_FAIL_BELOW")
+        node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]}"

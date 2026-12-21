@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-import { readFile } from "node:fs/promises";
+import { appendFile, readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { check, CheckError } from "./engine.js";
 import { createProvider, type ProviderName } from "./llm/index.js";
-import { renderDetails, renderText, summarize } from "./report.js";
+import { lineLink, prDescription, pullRequestContext, upsertComment } from "./github.js";
+import { renderDetails, renderMarkdown, renderText, summarize } from "./report.js";
 
 const HELP = `plantbug: plant realistic bugs in your changed code and see which ones your tests miss.
 
@@ -28,6 +29,8 @@ Options:
   --no-judge              Skip the model double-check of surviving bugs
   --no-cache              Plan fresh bugs even if this diff was checked before
   --json                  Print the full result as JSON
+  --markdown              Print the result as the Markdown PR comment
+  --comment               In GitHub Actions, post the result as a PR comment (needs GITHUB_TOKEN)
   --verbose               Show progress and every bug's outcome
   -h, --help              Show this help
 `;
@@ -53,6 +56,8 @@ async function main(argv: string[]): Promise<number> {
       "no-judge": { type: "boolean", default: false },
       "no-cache": { type: "boolean", default: false },
       json: { type: "boolean", default: false },
+      markdown: { type: "boolean", default: false },
+      comment: { type: "boolean", default: false },
       verbose: { type: "boolean", short: "v", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
@@ -76,9 +81,12 @@ async function main(argv: string[]): Promise<number> {
   const timeoutMs = positiveInt(values.timeout, "--timeout") * 1000;
   const jobs = values.jobs ? positiveInt(values.jobs, "--jobs") : undefined;
   const failBelow = values["fail-below"] !== undefined ? Number(values["fail-below"]) : undefined;
+  // Inside GitHub Actions on a pull request, default to its base branch and description.
+  const pr = await pullRequestContext();
   const description = values["description-file"]
     ? await readFile(values["description-file"], "utf8")
-    : values.description;
+    : (values.description ?? (pr ? prDescription(pr) : undefined));
+  const base = values.diff ?? (pr ? `origin/${pr.baseRef}` : undefined);
 
   const provider = createProvider({
     provider: providerName,
@@ -90,7 +98,7 @@ async function main(argv: string[]): Promise<number> {
   const log = values.json && !values.verbose ? undefined : (m: string) => void process.stderr.write(`${m}\n`);
   const report = await check({
     cwd: process.cwd(),
-    base: values.diff,
+    base,
     description,
     count,
     provider,
@@ -102,14 +110,26 @@ async function main(argv: string[]): Promise<number> {
     log,
   });
 
+  const markdown = renderMarkdown(report, { limit: 3, link: pr ? lineLink(pr) : undefined, fixHint: true });
   if (values.json) {
     process.stdout.write(`${JSON.stringify({ ...report, summary: summarize(report) }, null, 2)}\n`);
+  } else if (values.markdown) {
+    process.stdout.write(`${markdown}\n`);
   } else {
     process.stdout.write(`\n${renderText(report, { limit: values.all ? Infinity : 3, color: process.stdout.isTTY === true })}\n`);
     if (values.verbose) process.stdout.write(`\n${renderDetails(report)}\n`);
   }
 
   const score = summarize(report).score;
+  if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `${markdown}\n`);
+  if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `score=${score ?? ""}\n`);
+  if (values.comment) {
+    const token = process.env.GITHUB_TOKEN;
+    if (!pr) throw new CheckError("--comment only works in GitHub Actions on a pull_request event.");
+    if (!token) throw new CheckError("--comment needs GITHUB_TOKEN.");
+    const url = await upsertComment(pr, token, markdown);
+    process.stderr.write(`Posted ${url}\n`);
+  }
   if (failBelow !== undefined && score !== undefined && score < failBelow) return 1;
   return 0;
 }

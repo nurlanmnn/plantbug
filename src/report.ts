@@ -95,3 +95,84 @@ export function renderDetails(report: RunReport): string {
     .map((m) => `#${m.id} [${m.status}] ${m.title} (${m.file}${m.line ? `:${m.line}` : ""})${m.reason ? ` - ${m.reason}` : ""}`)
     .join("\n");
 }
+
+export const COMMENT_MARKER = "<!-- plantbug-comment -->";
+
+function fence(m: MutantResult): string {
+  // Use a fence longer than any backtick run inside the code.
+  const longest = Math.max(2, ...[...`${m.original}\n${m.mutated}`.matchAll(/`+/g)].map((x) => x[0].length));
+  const f = "`".repeat(longest + 1);
+  return `${f}diff\n${diffLines(m)}\n${f}`;
+}
+
+function escapeMd(s: string): string {
+  return s.replace(/[<>]/g, (ch) => (ch === "<" ? "&lt;" : "&gt;"));
+}
+
+function missedBlock(m: MutantResult, n: number, link?: (m: MutantResult) => string | undefined): string {
+  const where = `${m.file}${m.line ? `:${m.line}` : ""}`;
+  const href = link?.(m);
+  const loc = href ? `[${where}](${href})` : `\`${where}\``;
+  const req = m.kind === "requirement" ? " · _breaks a stated requirement_" : "";
+  return `**Missed ${n}: ${escapeMd(m.title)}** (${loc})\n${fence(m)}\n${escapeMd(m.story)}${req}`;
+}
+
+/** The PR comment. Leads with the missed bugs; the score and details come after. */
+export function renderMarkdown(
+  report: RunReport,
+  opts: { limit: number; link?: (m: MutantResult) => string | undefined; fixHint?: boolean },
+): string {
+  const s = summarize(report);
+  const out: string[] = [COMMENT_MARKER];
+  if (s.planted === 0) {
+    out.push("### 🪲 plantbug: no bugs could be planted in this change");
+    out.push("");
+    out.push(
+      report.results.length === 0
+        ? "No changed TypeScript, JavaScript or Python source files were found."
+        : "None of the planned bugs could be applied to the changed lines.",
+    );
+  } else if (s.missed.length === 0) {
+    out.push(`### 🪲 plantbug: your tests caught all ${s.planted} planted bugs`);
+  } else {
+    out.push(`### 🪲 plantbug: your tests caught ${s.caught} of ${s.planted} planted bugs`);
+    const shown = s.missed.slice(0, opts.limit);
+    shown.forEach((m, i) => {
+      out.push("");
+      out.push(missedBlock(m, i + 1, opts.link));
+    });
+    const rest = s.missed.slice(shown.length);
+    if (rest.length > 0) {
+      out.push("");
+      out.push(`<details><summary>${rest.length} more missed</summary>\n`);
+      rest.forEach((m, i) => {
+        out.push(missedBlock(m, shown.length + i + 1, opts.link));
+        out.push("");
+      });
+      out.push("</details>");
+    }
+  }
+  const caughtList = report.results.filter((m) => m.status === "caught" || m.status === "timeout");
+  const skipped = report.results.filter((m) => m.status === "invalid" || m.status === "equivalent");
+  if (caughtList.length + skipped.length > 0) {
+    out.push("");
+    out.push("<details><summary>Details</summary>\n");
+    for (const m of caughtList) out.push(`- ✅ caught: ${escapeMd(m.title)} (\`${m.file}${m.line ? `:${m.line}` : ""}\`)`);
+    for (const m of skipped) {
+      const why = m.status === "equivalent" ? "changes nothing" : `skipped: ${m.reason ?? "invalid"}`;
+      out.push(`- ⚪ ${escapeMd(m.title)} (${escapeMd(why)})`);
+    }
+    if (report.testCommand) out.push(`\nTests run: \`${report.testCommand}\``);
+    out.push("\n</details>");
+  }
+  const footer = [
+    `${s.planted} bugs planted`,
+    seconds(report.durationMs),
+    report.cached ? "plan from cache" : money(report.usage.costUsd),
+    report.model,
+  ];
+  out.push("");
+  const hint = opts.fixHint && s.missed.length > 0 ? " · ask your agent to add tests that catch these" : "";
+  out.push(`<sub>${footer.join(" · ")}${hint} · [plantbug](https://github.com/nurlanmnn/plantbug)</sub>`);
+  return out.join("\n");
+}

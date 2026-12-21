@@ -1,0 +1,41 @@
+name: Action self-test
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the TypeScript demo repo
+        run: |
+          demo="$RUNNER_TEMP/demo"
+          mkdir -p "$demo" && cd "$demo"
+          git init -q -b main
+          git config user.name ci && git config user.email ci@example.com
+          cp -r "$GITHUB_WORKSPACE/examples/demo-ts/before/." . && git add -A && git commit -qm initial
+          git checkout -qb feature
+          cp -r "$GITHUB_WORKSPACE/examples/demo-ts/after/." . && git add -A && git commit -qm "Add discount codes"
+          git remote add origin "$demo"
+          npm install --no-audit --no-fund --loglevel=error
+          echo node_modules >> .git/info/exclude
+          echo "DEMO=$demo" >> "$GITHUB_ENV"
+      - name: Run the action on the demo
+        id: plantbug
+        uses: ./
+        with:
+          working-directory: ${{ env.DEMO }}
+          mutants: ${{ github.workspace }}/examples/demo-ts/mutants.json
+          comment: "false"
+      - name: Check the result
+        env:
+          SCORE: ${{ steps.plantbug.outputs.score }}
+        run: |
+          echo "score=$SCORE"
+          test "$SCORE" = "25"
