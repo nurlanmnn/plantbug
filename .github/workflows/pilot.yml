@@ -1,18 +1,67 @@
 name: Pilot
-# Measures plantbug's precision on real agent-written PRs.
+# Measures plantbug's precision on real agent-written PRs listed in pilot/prs.json.
+# The API key is only given to the plantbug step, and plantbug strips it from
+# the environment of the tests it runs.
 on:
   pull_request:
     paths: ["pilot/**", ".github/workflows/pilot.yml"]
 permissions:
   contents: read
 jobs:
-  discover:
+  list:
     runs-on: ubuntu-latest
+    outputs:
+      prs: ${{ steps.read.outputs.prs }}
     steps:
       - uses: actions/checkout@v4
+      - id: read
+        run: echo "prs=$(jq -c . pilot/prs.json)" >> "$GITHUB_OUTPUT"
+  run:
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        target: ${{ fromJson(needs.list.outputs.prs) }}
+    name: ${{ matrix.target.repo }}#${{ matrix.target.pr }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: plantbug
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node pilot/discover.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build plantbug
+        working-directory: plantbug
+        run: npm ci --no-audit --no-fund --loglevel=error && npm run build
+      - name: Check out the PR
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          REPO: ${{ matrix.target.repo }}
+          PR: ${{ matrix.target.pr }}
+          BASE: ${{ matrix.target.base }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git clone --quiet --filter=blob:none "https://github.com/$REPO" target
+          cd target
+          git fetch --quiet origin "pull/$PR/head" && git checkout --quiet FETCH_HEAD
+          git fetch --quiet origin "$BASE" || true
+          gh api "repos/$REPO/pulls/$PR" --jq '.title + "\n\n" + (.body // "")' > "$RUNNER_TEMP/description.md"
+      - name: Install the project's dependencies
+        working-directory: target
+        run: bash ../plantbug/pilot/setup.sh "${{ matrix.target.runner }}"
+      - name: Run plantbug
+        working-directory: target
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BASE: ${{ matrix.target.base }}
+        run: |
+          node ../plantbug/dist/cli.js check --diff "$BASE" --description-file "$RUNNER_TEMP/description.md" \
+            --count 8 --timeout 240 --json --verbose > "$RUNNER_TEMP/result.json" || echo "plantbug exited with $?"
+          echo "PILOT_RESULT_BEGIN"
+          cat "$RUNNER_TEMP/result.json"
+          echo "PILOT_RESULT_END"

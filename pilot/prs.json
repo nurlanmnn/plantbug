@@ -1,0 +1,178 @@
+[
+ {
+  "repo": "t-h-omy/Volcanae",
+  "pr": 419,
+  "runner": "vitest",
+  "base": "3bd7205e4c07fa878a70a1cc0d5458475d68a694",
+  "head": "8c8f7bda8091838e2252a03c47054aec5a857536",
+  "title": "Balance shared wood costs and upkeep"
+ },
+ {
+  "repo": "ugteker/reisefloh-app",
+  "pr": 19,
+  "runner": "vitest",
+  "base": "c94b772fa006b0bef6d31591cc1449c50815f729",
+  "head": "c9b074bc9ab071b51bfcf70002cc81098d761c65",
+  "title": "Add password-protected admin access to user requests"
+ },
+ {
+  "repo": "ThisIsAyman/orangejuicer",
+  "pr": 16,
+  "runner": "pytest",
+  "base": "3ebc375b20ea01d5c91718be0e730e92fa320615",
+  "head": "c3c584a4dface477f2f7d09f55d32f55d5ff6779",
+  "title": "Detect possible Strava duplicates during TCX export"
+ },
+ {
+  "repo": "MUESdummy/SERI-ENT-Structural-Ethics",
+  "pr": 1,
+  "runner": "pytest",
+  "base": "6b538dc01d777019686b7810d9d6c69a43f110bf",
+  "head": "8b666d06e16873d300c9028a6fe5376fbe490920",
+  "title": "Align SERI materials with ENT and add upstream data sync"
+ },
+ {
+  "repo": "demian2435/demian2435",
+  "pr": 2,
+  "runner": "pytest",
+  "base": "1617f43e601dbb6cb62ec4112f5198025c9caf4c",
+  "head": "f0e238b5da3ea8361c91189b5da6b46c9f65ecdc",
+  "title": "Exclude library files from language stats and include accessible private repos"
+ },
+ {
+  "repo": "HitchItIs/shiny-palm-tree",
+  "pr": 2,
+  "runner": "pytest",
+  "base": "73301df33d3b0e5c38f7f73eeb8d3a4d6d3e3c6c",
+  "head": "615561a0558f96f9a3dec7aecef1a1bec40ab0f6",
+  "title": "Add a desktop UI and Windows executable packaging"
+ },
+ {
+  "repo": "jen4259-commits/youtube-production-studio",
+  "pr": 1,
+  "runner": "pytest",
+  "base": "62487ff6a54699a0e52b839d9e96ded72d2d98f9",
+  "head": "92c8c71f78b3e989b7a4fdde9bd5783460cebc73",
+  "title": "Harden v13 production workflows against invalid inputs and missing assets"
+ },
+ {
+  "repo": "ksastry1988/IncidentIQ",
+  "pr": 26,
+  "runner": "pytest",
+  "base": "e97f2be42c80485fb58646f995c1b7a0b29a55db",
+  "head": "025fbec83ef477711a62ea586122dd5a297992fb",
+  "title": "Implement simulated log query source"
+ },
+ {
+  "repo": "bjoernhoefer/e2proxy",
+  "pr": 25,
+  "runner": "pytest",
+  "base": "bd699d327e016da5294ce680e397bc5983862217",
+  "head": "681f24d77cb75fe97ea0ccfeeaf9fa945c841cd8",
+  "title": "Fix unstable Plex channel identities when favorites change"
+ },
+ {
+  "repo": "yulinke4-maker/Yu-lin-ke",
+  "pr": 8,
+  "runner": "pytest",
+  "base": "b0c0e5355c5c26427dbd205c11c76eb844109714",
+  "head": "a03ed0438ced5c4ac3f95daa0fcc0a3e534c80b5",
+  "title": "Setting up Stripe CLI connections"
+ },
+ {
+  "repo": "zoecabrales/devo-reflect",
+  "pr": 29,
+  "runner": "jest",
+  "base": "6b5d289faf7a1671fdf1474ec8860fe19f60a291",
+  "head": "bc920c23ef31abac4945da0b877ba1c69101977a",
+  "title": "Devo plant: an ultra rare tier (tamarisk and saffron crocus)"
+ },
+ {
+  "repo": "cocam3/giljabi",
+  "pr": 90,
+  "runner": "vitest",
+  "base": "b67b8d550e52272b0f74156c65797653a553d735",
+  "head": "fa3a19ebc4cc9a5364968593e0c13fd87c42f4dc",
+  "title": "feat: S30 \uc774\ubc88 \ud559\uae30 \ud604\ud669 \ud654\uba74 (T-030 1\ubd80)"
+ },
+ {
+  "repo": "CaptainUnbrauchbar/bruno-workshop",
+  "pr": 131,
+  "runner": "vitest",
+  "base": "f3db76ef83096634a0e2d5c937a2abbdfc69a0f0",
+  "head": "4d691e5072f156acd8803d11a6743ba6345c1030",
+  "title": "feat: clear the external holder from the slot sheet"
+ },
+ {
+  "repo": "metacensus/service-ui-app",
+  "pr": 231,
+  "runner": "vitest",
+  "base": "dc3aae368153b093d3d2025b0358887006b3efdd",
+  "head": "0eb9f239461ccbefec2740f568a23b2d91c59ff8",
+  "title": "A member votes on a paper's screening from its drawer"
+ },
+ {
+  "repo": "gtback/reinformed",
+  "pr": 14,
+  "runner": "vitest",
+  "base": "c991957ab710fdd03eadf7fa6582687ef54ddfa9",
+  "head": "eea95343fa44dda5d5170d3cf652c0c6b4a4a1d5",
+  "title": "scripts: Add structure-only survey of real samples"
+ },
+ {
+  "repo": "HeOCR/heocr",
+  "pr": 594,
+  "runner": "pytest",
+  "base": "66e2222937cd2933a8f1fc8bbab875b1133512d1",
+  "head": "ddae8c2829dd8d970fa4b5f92e0776947d509834",
+  "title": "fix(tables): prose stays out of unruled tables; light sibling grids close; lost "
+ },
+ {
+  "repo": "coriqo/byoai-runtime",
+  "pr": 198,
+  "runner": "pytest",
+  "base": "240043b324bd6c799963d040b26bad164e29c514",
+  "head": "65358a7bf14eb4bc71344b0bdc55c9525fa6fc27",
+  "title": "Shield and extension: send stop_ack after applying a signed policy version"
+ },
+ {
+  "repo": "dwinter3/oss-client",
+  "pr": 64,
+  "runner": "pytest",
+  "base": "7b6ad1344162712570928e2ba62fb6b05dc98873",
+  "head": "dbdc8c7bedd41dbbee987fd069f6c9ed95c2c402",
+  "title": "GRM-74: oss doctor always runs its checks; oss whoami and oss who"
+ },
+ {
+  "repo": "vectorviolet/pygamine",
+  "pr": 129,
+  "runner": "pytest",
+  "base": "e1c6d98b12bbf2396c09071dafd489a1c341ca4f",
+  "head": "1a5643eefd64c7091b4e8a9ad4b4aa0a37f59ee1",
+  "title": "feat: Shared Odometer widget"
+ },
+ {
+  "repo": "tejachavali/prefixwise",
+  "pr": 362,
+  "runner": "pytest",
+  "base": "7917efa29152208d78edb8095afb7bc90c186c2c",
+  "head": "2960553cfa58a8c527046325e7fe448bc79a78e3",
+  "title": "Public helpers: PriceTable.rate, and from_ledger on a ledger path (#296)"
+ },
+ {
+  "repo": "tael/slack-cli-agent",
+  "pr": 449,
+  "runner": "pytest",
+  "base": "a99eba52d14b1f02129d0bab1311a5c2e8185702",
+  "head": "10762e27a9f365760e4d06dd7592daf641121262",
+  "title": "Serve the retrieval index from a TTL and refresh it in the background (sca-j7n9."
+ },
+ {
+  "repo": "draitchbar/wiki-tools",
+  "pr": 272,
+  "runner": "pytest",
+  "base": "f16360d211cad7e08d8bdeffb91b0961292a35ea",
+  "head": "c72dfe8c7852424b0b2cfd9c3dafc1812f759023",
+  "title": "Step K4: standard .sh wrappers refused naming the call form, wiki-check INFO lin"
+ }
+]
