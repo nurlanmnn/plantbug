@@ -1,6 +1,6 @@
 {
   "name": "plantbug",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Plants realistic bugs in your PR's changed lines and tells you which ones your tests miss.",
   "license": "MIT",
   "type": "module",
@@ -41,5 +41,13 @@
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
+  },
+  "homepage": "https://github.com/nurlanmnn/plantbug#readme",
+  "bugs": {
+    "url": "https://github.com/nurlanmnn/plantbug/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

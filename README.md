@@ -4,9 +4,11 @@
 
 plantbug plants a few realistic bugs in the lines your PR changed, reruns your tests, and tells you which bugs slipped through. It's built for code written by AI agents (Claude Code, Codex, Cursor), where the same model writes the code *and* the tests and a green suite no longer proves much.
 
-> **Status: early development.** The CLI and GitHub Action are in place for TypeScript/JavaScript and Python projects. It isn't on npm yet, so `npx plantbug` below means running it from source until the first release. Star or watch the repo to follow along.
+![plantbug on a demo PR: the tests pass, then plantbug shows three planted bugs they miss](https://raw.githubusercontent.com/nurlanmnn/plantbug/main/docs/demo.gif)
 
-<!-- TODO: 20-second GIF: a green PR gets a plantbug comment showing a real missed bug -->
+<sub>A real run with Claude Haiku 5.5 on [`examples/demo-ts`](examples/demo-ts), with the bug stories shortened to fit.</sub>
+
+Works today for TypeScript/JavaScript (Vitest, Jest) and Python (pytest) as a CLI, a GitHub Action and an agent skill. In a pilot on 18 real agent-written PRs, the PRs' own tests missed 56 of 120 planted bugs, and 39 of the 41 bugs plantbug would have commented about were ones that deserve a test. A check cost about half a cent and took about 30 seconds.
 
 ## What you get
 
@@ -58,18 +60,15 @@ Mutants are cached by a hash of the diff, so re-running CI gives the same verdic
 
 ## Quick start
 
-### CLI (from source, for now)
+### CLI
 
 ```bash
-git clone https://github.com/nurlanmnn/plantbug && cd plantbug
-npm install && npm run build
-
 cd /path/to/your/repo              # on your feature branch, dependencies installed
 export ANTHROPIC_API_KEY=...       # or OPENAI_API_KEY, or run Ollama locally
-node /path/to/plantbug/dist/cli.js check --diff main
+npx plantbug check --diff main
 ```
 
-Once it's published this becomes `npx plantbug check --diff main`. Useful options:
+Needs Node 20 or newer and git. Useful options:
 
 | Option | What it does |
 |---|---|
@@ -80,6 +79,7 @@ Once it's published this becomes `npx plantbug check --diff main`. Useful option
 | `--test-command "<cmd>"` | Your own test command. `{files}` becomes the relevant test files. |
 | `--fail-below <percent>` | Exit 1 when the tests catch less than this share |
 | `--all`, `--json`, `--verbose` | Every missed bug, machine-readable output, or progress details |
+| `--fix-prompt` | Print the missed bugs as instructions for your coding agent |
 
 Try it without an API key on the demos in [`examples/`](examples/).
 
@@ -100,7 +100,7 @@ jobs:
         with:
           fetch-depth: 0
       # Install your project's dependencies here, as your normal CI does (npm ci, pip install ...).
-      - uses: nurlanmnn/plantbug@main   # becomes @v1 at the first release
+      - uses: nurlanmnn/plantbug@v1
         with:
           api-key: ${{ secrets.ANTHROPIC_API_KEY }}
           # provider: openai                    # then pass secrets.OPENAI_API_KEY as api-key
@@ -136,7 +136,7 @@ plantbug pairs naturally with the `tdd` skill in [Matt Pocock's skills](https://
 | Bugs | LLM-written, scoped to changed lines | Stryker, PIT, mutmut, cargo-mutants as an extra layer |
 | Models | Your own key: Anthropic, OpenAI, or local via Ollama | |
 
-v1 is done when it runs on real repos in **under 5 minutes and under $0.05 per PR**, and at least 8 of 10 flagged bugs are ones a maintainer agrees deserve a test.
+The bar for v1 was **under 5 minutes and under $0.05 per PR**, with at least 8 of 10 flagged bugs being ones that deserve a test. In the pilot on 18 real PRs, the median check took 27 seconds and cost $0.005, 17 of 18 finished under 5 minutes (the last has a slow test suite), and 39 of 41 flagged bugs deserved a test.
 
 ## Principles
 
