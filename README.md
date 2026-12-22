@@ -8,7 +8,7 @@ plantbug plants a few realistic bugs in the lines your PR changed, reruns your t
 
 <sub>A real run with Claude Haiku 5.5 on [`examples/demo-ts`](examples/demo-ts), with the bug stories shortened to fit.</sub>
 
-Works today for TypeScript/JavaScript (Vitest, Jest) and Python (pytest) as a CLI, a GitHub Action and an agent skill. In a pilot on 18 real agent-written PRs, the PRs' own tests missed 56 of 120 planted bugs, and 39 of the 41 bugs plantbug would have commented about were ones that deserve a test. A check cost about half a cent and took about 30 seconds.
+Works today for TypeScript/JavaScript (Vitest, Jest) and Python (pytest) as a CLI, a GitHub Action and an agent skill. In a [pilot](#pilot) on 18 public PRs that look agent-written, the PRs' own tests missed 56 of 120 planted bugs. A check cost about half a cent and took about 30 seconds.
 
 ## What you get
 
@@ -136,7 +136,21 @@ plantbug pairs naturally with the `tdd` skill in [Matt Pocock's skills](https://
 | Bugs | LLM-written, scoped to changed lines | Stryker, PIT, mutmut, cargo-mutants as an extra layer |
 | Models | Your own key: Anthropic, OpenAI, or local via Ollama | |
 
-The bar for v1 was **under 5 minutes and under $0.05 per PR**, with at least 8 of 10 flagged bugs being ones that deserve a test. In the pilot on 18 real PRs, the median check took 27 seconds and cost $0.005, 17 of 18 finished under 5 minutes (the last has a slow test suite), and 39 of 41 flagged bugs deserved a test.
+The bar for v1 was **under 5 minutes and under $0.05 per PR**, with at least 8 of 10 flagged bugs being ones that deserve a test. The pilot below met it, except that one PR with a slow test suite took about 6 minutes.
+
+## Pilot
+
+We tried plantbug with Claude Haiku 5.5 on 22 public, merged PRs in TypeScript and Python. 18 ran. The other 4 had install problems, failing tests or a very slow suite.
+
+- **Tests:** the PRs' own tests caught 64 of 120 planted bugs and missed 56.
+- **Speed and cost:** the median check took 27 seconds and cost $0.005. 17 of 18 finished in under 5 minutes.
+- **Usefulness:** plantbug would have flagged 41 of the missed bugs in PR comments, and 39 were judged worth a test.
+
+What this doesn't show:
+
+- **The grading isn't independent.** Claude judged which flagged bugs were worth a test, and no independent person has checked it. The missed bugs that weren't flagged weren't graded.
+- **The PRs only look agent-written.** We picked them on that basis and didn't confirm it with their authors.
+- **There's no human baseline.** We didn't run human-written PRs, so this doesn't say agents write worse tests than people.
 
 ## Principles
 
