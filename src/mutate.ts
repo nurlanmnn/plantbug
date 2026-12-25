@@ -55,21 +55,49 @@ export function applyMutation(source: string, loc: Located, snippet: string, mut
   return source.slice(0, loc.index) + mutated + source.slice(loc.index + snippet.length);
 }
 
-/** Strip comments and all whitespace, so we can spot mutants that change nothing. */
-export function normalize(code: string, file: string): string {
+/**
+ * Whether an edit only touched comments or formatting. Compares the syntax trees of
+ * the whole file, so spaces inside a string count as a change and text inside a
+ * comment doesn't. Code that doesn't parse is never a no-op; syntaxError reports it.
+ */
+export async function isNoOp(before: string, after: string, file: string, cwd: string, python = "python3"): Promise<boolean> {
+  if (before === after) return true;
   const lang = languageOf(file);
-  let out = code;
   if (lang === "ts") {
-    out = out.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:\\])\/\/.*$/gm, "$1");
-  } else if (lang === "py") {
-    out = out.replace(/#.*$/gm, "");
+    try {
+      return treeOf(file, before) === treeOf(file, after);
+    } catch {
+      return false;
+    }
   }
-  return out.replace(/\s+/g, "");
+  if (lang === "py") {
+    const script = "import ast,json,sys; a,b=json.load(sys.stdin.buffer); print(ast.dump(ast.parse(a))==ast.dump(ast.parse(b)))";
+    const r = await exec(python, ["-c", script], { cwd, input: JSON.stringify([before, after]), timeoutMs: 20_000 });
+    return r.code === 0 && r.stdout.trim() === "True";
+  }
+  return false;
 }
 
-/** Compare whole files, so a snippet inside a block comment is recognised as a comment. */
-export function isNoOp(before: string, after: string, file: string): boolean {
-  return normalize(before, file) === normalize(after, file);
+/** Syntax tree fields that hold positions, comments and source spelling rather than meaning. */
+const NOT_MEANING = new Set(["start", "end", "loc", "extra", "comments", "leadingComments", "innerComments", "trailingComments"]);
+
+function treeOf(file: string, source: string): string {
+  return JSON.stringify(parseJs(file, source), function (this: { type?: string }, key, value) {
+    if (NOT_MEANING.has(key)) return undefined;
+    // JSX drops the indentation around line breaks in text.
+    if (key === "value" && this.type === "JSXText") return value.replace(/[ \t]*\r?\n\s*/g, "\n");
+    return value;
+  });
+}
+
+function parseJs(file: string, source: string) {
+  const isTs = /\.[cm]?tsx?$/.test(file);
+  const jsx = /x$/.test(file) || !isTs;
+  return parse(source, {
+    sourceType: "unambiguous",
+    errorRecovery: false,
+    plugins: [...(isTs ? (["typescript"] as const) : []), ...(jsx ? (["jsx"] as const) : []), "decorators"],
+  });
 }
 
 /**
@@ -79,14 +107,8 @@ export function isNoOp(before: string, after: string, file: string): boolean {
 export async function syntaxError(file: string, source: string, cwd: string, python = "python3"): Promise<string | undefined> {
   const lang = languageOf(file);
   if (lang === "ts") {
-    const isTs = /\.[cm]?tsx?$/.test(file);
-    const jsx = /x$/.test(file) || !isTs;
     try {
-      parse(source, {
-        sourceType: "unambiguous",
-        errorRecovery: false,
-        plugins: [...(isTs ? (["typescript"] as const) : []), ...(jsx ? (["jsx"] as const) : []), "decorators"],
-      });
+      parseJs(file, source);
     } catch (err) {
       return (err as Error).message;
     }
