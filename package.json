@@ -1,6 +1,6 @@
 {
   "name": "plantbug",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Plants realistic bugs in your PR's changed lines and tells you which ones your tests miss.",
   "license": "MIT",
   "type": "module",
