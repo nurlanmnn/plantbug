@@ -40,6 +40,14 @@ const SUPPORTED: Language[] = ["ts", "py"];
 
 export class CheckError extends Error {}
 
+function noRunner(lang: Language): CheckError {
+  return new CheckError(
+    lang === "ts"
+      ? "Couldn't find vitest or jest in node_modules. Install dependencies, or pass your test command, for example --test-command \"npm test\"."
+      : "Couldn't work out how to run the tests. Pass --test-command.",
+  );
+}
+
 export async function check(opts: CheckOptions): Promise<RunReport> {
   const started = Date.now();
   const log = opts.log ?? (() => undefined);
@@ -70,6 +78,12 @@ export async function check(opts: CheckOptions): Promise<RunReport> {
 
   const contents = new Map<string, string>();
   for (const f of targets) contents.set(f.path, await readFile(path.join(root, f.path), "utf8"));
+
+  // Find out that no tests can be run before paying for a plan, not after.
+  const languages = [...new Set(targets.map((f) => languageOf(f.path)))];
+  if (!opts.testCommand && !(await Promise.all(languages.map((l) => detectRunner(root, l)))).some(Boolean)) {
+    throw noRunner(languages[0]);
+  }
 
   // 1. Plan the bugs, or reuse the plan for this exact diff.
   const description = opts.description ?? (await commitMessages(root, baseSha));
@@ -149,13 +163,7 @@ export async function check(opts: CheckOptions): Promise<RunReport> {
   const runners = new Map<Language, TestRunner>();
   for (const lang of new Set(runnable.map((r) => languageOf(r.result.file)))) {
     const runner = opts.testCommand ? customRunner(opts.testCommand) : await detectRunner(root, lang);
-    if (!runner) {
-      throw new CheckError(
-        lang === "ts"
-          ? "Couldn't find vitest or jest in node_modules. Install dependencies, or pass --test-command."
-          : "Couldn't work out how to run the tests. Pass --test-command.",
-      );
-    }
+    if (!runner) throw noRunner(lang);
     runners.set(lang, runner);
   }
   const plans = runnable.map(({ result, mutatedSource }) => {

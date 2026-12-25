@@ -60,19 +60,26 @@ Mutants are cached by a hash of the diff, so re-running CI gives the same verdic
 
 ## Quick start
 
-### CLI
+See it work first, with no API key and nothing to set up:
 
 ```bash
-cd /path/to/your/repo              # on your feature branch, dependencies installed
-export ANTHROPIC_API_KEY=...       # or OPENAI_API_KEY, or run Ollama locally
-npx plantbug check --diff main
+npx plantbug demo
 ```
 
-Needs Node 20 or newer and git. Useful options:
+### CLI
+
+In your repo, on your feature branch, with dependencies installed:
+
+```bash
+export ANTHROPIC_API_KEY=...       # or OPENAI_API_KEY, or run Ollama locally
+npx plantbug check
+```
+
+It compares your branch with `main` (or `master`) and finds your test runner by itself. Needs Node 20 or newer and git. Useful options:
 
 | Option | What it does |
 |---|---|
-| `--diff <ref>` | Branch to compare against. Uncommitted and untracked files count too. |
+| `--diff <ref>` | Branch to compare against, if it isn't `main` or `master`. Uncommitted and untracked files count too. |
 | `--description-file <f>` | The PR description, so plantbug can plant bugs that break what it promises. Defaults to your commit messages. |
 | `--count <n>` | How many bugs to plant (default 8) |
 | `--provider`, `--model` | `anthropic` (default, `claude-haiku-5-5`), `openai` (`gpt-6-luna`), or `ollama` with `--model` |
@@ -81,7 +88,7 @@ Needs Node 20 or newer and git. Useful options:
 | `--all`, `--json`, `--verbose` | Every missed bug, machine-readable output, or progress details |
 | `--fix-prompt` | Print the missed bugs as instructions for your coding agent |
 
-Try it without an API key on the demos in [`examples/`](examples/).
+There are TypeScript and Python demos in [`examples/`](examples/).
 
 ### GitHub Action
 
@@ -99,7 +106,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      # Install your project's dependencies here, as your normal CI does (npm ci, pip install ...).
+      - run: npm ci   # or however your CI installs dependencies, e.g. pip install -r requirements.txt
       - uses: nurlanmnn/plantbug@v1
         with:
           api-key: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -112,12 +119,18 @@ It posts one comment per PR and updates it on every push. The result also goes t
 
 ### Agent skill
 
-[`skills/plantbug/SKILL.md`](skills/plantbug/SKILL.md) teaches Claude Code, Codex or Cursor to run plantbug before opening a PR, add tests for the bugs it missed (without touching the source), and re-run to confirm. Copy the `skills/plantbug` folder into your agent's skills directory, for example `.claude/skills/` in your repo.
+[`skills/plantbug/SKILL.md`](skills/plantbug/SKILL.md) teaches Claude Code, Codex or Cursor to run plantbug before opening a PR, add tests for the bugs it missed (without touching the source), and re-run to confirm. Install it with:
+
+```bash
+npx skills add nurlanmnn/plantbug
+```
+
+Or copy the `skills/plantbug` folder into your agent's skills directory, for example `.claude/skills/` in your repo.
 
 ### Hand the gaps to your agent
 
 ```bash
-npx plantbug check --diff main --fix-prompt
+npx plantbug check --fix-prompt
 ```
 
 This prints the missed bugs as instructions for a coding agent, with the rules that keep it honest. The PR comment includes the same prompt in a fold. plantbug caches the planted bugs per source diff, so after the agent adds tests, a re-run plants the same bugs and shows whether the new tests catch them. If the agent edits the source instead, the diff changes and fresh bugs are planted.
