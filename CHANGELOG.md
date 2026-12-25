@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.0.1
 
+- New: `npx plantbug demo` shows plantbug working on a tiny sample project, with no API key or setup.
+- A missing API key now says which key to set and where to get one.
+- Missing Vitest or Jest is reported before the model call, not after.
 - Fix: changed files are no longer missed when the branch's diff is larger than 1 MB. Before, plantbug could report "No changed source files" and pass.
 - Fix: bugs that only change the spaces inside a string (`": "` to `":"`), or Python indentation, are now tested instead of being dropped as "changes nothing".
 - Diffs over 400,000 characters are sent to the model without the non-source files.

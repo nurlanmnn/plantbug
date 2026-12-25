@@ -5,6 +5,12 @@ import { costOf, type Provider, type StructuredRequest } from "./provider.js";
 
 export const DEFAULT_ANTHROPIC_MODEL = "claude-haiku-5-5";
 
+const NO_KEY = `No model API key found. Set one of these and run again:
+  export ANTHROPIC_API_KEY=...   (get one at https://console.anthropic.com/settings/keys)
+  export OPENAI_API_KEY=...      (get one at https://platform.openai.com/api-keys)
+Or use a local model with Ollama: --provider ollama --model <name>
+To see plantbug work without a key: npx plantbug demo`;
+
 export function anthropicProvider(model = DEFAULT_ANTHROPIC_MODEL, client?: Anthropic): Provider {
   // Picks up ANTHROPIC_API_KEY, or a profile from `ant auth login`.
   client ??= new Anthropic();
@@ -21,6 +27,10 @@ export function anthropicProvider(model = DEFAULT_ANTHROPIC_MODEL, client?: Anth
         system: req.system,
         messages: [{ role: "user", content: req.prompt }],
         output_config: { format },
+      }).catch((err: unknown) => {
+        // The SDK looks for credentials when it sends the first request.
+        if (err instanceof Error && /could not resolve authentication/i.test(err.message)) throw new Error(NO_KEY);
+        throw err;
       });
       if (response.stop_reason === "refusal") {
         throw new Error(`The model declined the request (${response.stop_details?.category ?? "no category"}).`);

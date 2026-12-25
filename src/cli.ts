@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { appendFile, readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
+import { runDemo } from "./demo.js";
 import { check, CheckError } from "./engine.js";
 import { createProvider, type ProviderName } from "./llm/index.js";
 import { lineLink, prDescription, pullRequestContext, upsertComment } from "./github.js";
@@ -9,7 +10,8 @@ import { fixPrompt, renderDetails, renderMarkdown, renderText, summarize } from 
 const HELP = `plantbug: plant realistic bugs in your changed code and see which ones your tests miss.
 
 Usage:
-  plantbug check [options]
+  plantbug check [options]   Check the tests on your current branch
+  plantbug demo              See it work on a tiny sample project, no API key needed
 
 Options:
   --diff <ref>            Base branch or commit to compare against (default: origin/main, main, ...)
@@ -69,6 +71,16 @@ async function main(argv: string[]): Promise<number> {
   if (values.help || !command) {
     process.stdout.write(HELP);
     return values.help ? 0 : 2;
+  }
+  if (command === "demo") {
+    process.stdout.write("A sample shop just got discount codes. Its tests pass. Planting 3 bugs in the new code...\n");
+    const report = await runDemo();
+    process.stdout.write(`\n${renderText(report, { limit: 3, color: process.stdout.isTTY === true })}\n`);
+    process.stdout.write(
+      "\nThe demo's bugs were prepared in advance. On your code, a model writes them.\n" +
+        "Try it on your branch: set ANTHROPIC_API_KEY or OPENAI_API_KEY, then run npx plantbug check\n",
+    );
+    return 0;
   }
   if (command !== "check") {
     process.stderr.write(`Unknown command "${command}".\n\n${HELP}`);

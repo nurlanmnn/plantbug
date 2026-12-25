@@ -66,6 +66,17 @@ describe("anthropic provider", () => {
   });
 });
 
+describe("anthropic provider without a key", () => {
+  it("says which key to set and how to try the demo", async () => {
+    const client = new Anthropic({ apiKey: "test" });
+    client.messages.create = (() =>
+      Promise.reject(new Error("Could not resolve authentication method. Expected one of apiKey..."))) as never;
+    await expect(
+      anthropicProvider("claude-haiku-5-5", client).generate({ system: "", prompt: "", schema: MutantPlanSchema, schemaName: "x", maxTokens: 10 }),
+    ).rejects.toThrow(/ANTHROPIC_API_KEY[\s\S]*npx plantbug demo/);
+  });
+});
+
 describe("pickProviderName", () => {
   it("defaults to anthropic and falls back to openai when only its key is set", () => {
     expect(pickProviderName({}, {})).toBe("anthropic");
