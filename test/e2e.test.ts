@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { check } from "../src/engine.js";
@@ -42,6 +42,35 @@ describe("check, end to end", () => {
     // The user's checkout is untouched and no worktrees are left behind.
     expect(status(dir)).toBe(before);
     expect(execFileSync("git", ["worktree", "list"], { cwd: dir }).toString().trim().split("\n")).toHaveLength(1);
+  });
+
+  it("still finds the source files behind a diff of several megabytes", async () => {
+    const dir = demoRepo("demo-ts");
+    // Sorts before src/, so the source files come last in the diff.
+    writeFileSync(path.join(dir, "data.txt"), "a line of fixture data\n".repeat(100_000));
+    execFileSync("git", ["add", "data.txt"], { cwd: dir });
+    let prompt = "";
+    const report = await check({
+      cwd: dir,
+      base: "main",
+      count: 8,
+      provider: {
+        name: "file",
+        model: "fake",
+        async generate(req) {
+          prompt = req.prompt;
+          return { data: req.schema.parse({ mutants: [] }), usage: { inputTokens: 0, outputTokens: 0 } };
+        },
+      },
+      timeoutMs: 120_000,
+      judge: false,
+      cache: false,
+    });
+    expect(report.results).toEqual([]);
+    expect(prompt).toContain("## src/discount.ts");
+    expect(prompt).toContain("+++ b/src/discount.ts");
+    // The fixture itself isn't worth sending to the model.
+    expect(prompt).not.toContain("a line of fixture data");
   });
 
   it("finds the bugs a weak pytest test misses", async () => {

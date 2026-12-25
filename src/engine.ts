@@ -38,6 +38,9 @@ export interface CheckOptions {
 
 const SUPPORTED: Language[] = ["ts", "py"];
 
+/** Characters, roughly 100k tokens. */
+const MAX_PROMPT_DIFF = 400_000;
+
 export class CheckError extends Error {}
 
 function noRunner(lang: Language): CheckError {
@@ -87,11 +90,13 @@ export async function check(opts: CheckOptions): Promise<RunReport> {
 
   // 1. Plan the bugs, or reuse the plan for this exact diff.
   const description = opts.description ?? (await commitMessages(root, baseSha));
-  const diff3 = await diffText(root, baseSha, 3);
   // The cache key covers the source changes only, not tests or commit messages. When an
   // agent adds tests to catch the missed bugs, the re-run plants the same bugs, so the
   // new tests are judged against exactly what they were written for.
   const sourceDiff = await diffText(root, baseSha, 3, targets.map((f) => f.path));
+  // The model also sees changes to other files, unless they would swamp the prompt.
+  let promptDiff = await diffText(root, baseSha, 3);
+  if (promptDiff.length > MAX_PROMPT_DIFF) promptDiff = sourceDiff;
   const key = cacheKey([PROMPT_VERSION, provider.name, provider.model, opts.count, opts.description ?? "", sourceDiff]);
   let plan = opts.cache ? await loadPlan(root, key) : undefined;
   const cached = plan !== undefined;
@@ -103,7 +108,7 @@ export async function check(opts: CheckOptions): Promise<RunReport> {
       system: PLAN_SYSTEM,
       prompt: planPrompt({
         description,
-        diff: diff3,
+        diff: promptDiff,
         files: targets.map((file) => ({ file, content: contents.get(file.path)! })),
         count: opts.count,
       }),
@@ -140,9 +145,9 @@ export async function check(opts: CheckOptions): Promise<RunReport> {
       continue;
     }
     const mutatedSource = applyMutation(source, found, snippet, spec.mutated);
-    if (isNoOp(source, mutatedSource, file.path)) {
+    if (await isNoOp(source, mutatedSource, file.path, root)) {
       result.status = "equivalent";
-      result.reason = "only comments or whitespace changed";
+      result.reason = "only comments or formatting changed";
       continue;
     }
     const err = await syntaxError(file.path, mutatedSource, root);

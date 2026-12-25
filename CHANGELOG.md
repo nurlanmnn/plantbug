@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fix: changed files are no longer missed when the branch's diff is larger than 1 MB. Before, plantbug could report "No changed source files" and pass.
+- Fix: bugs that only change the spaces inside a string (`": "` to `":"`), or Python indentation, are now tested instead of being dropped as "changes nothing".
+- Diffs over 400,000 characters are sent to the model without the non-source files.
+
 ## 1.0.0
 
 First release.
